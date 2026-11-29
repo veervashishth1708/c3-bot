@@ -1,0 +1,17 @@
+{
+  "board": "nodemcuv2 (ESP8266 ESP-12E / Wemos D1 Mini)",
+  "relay_module": {
+    "channels": 4,
+    "active_low": true,
+    "channels_config": [
+      { "channel": 1, "name": "room_light", "label": "D1", "gpio": 5 },
+      { "channel": 2, "name": "desk_lamp", "label": "D2", "gpio": 4 },
+      { "channel": 3, "name": "strip_light", "label": "D5", "gpio": 14 },
+      { "channel": 4, "name": "aux_appliance", "label": "D6", "gpio": 12 }
+    ]
+  },
+  "controls": {
+    "manual_button_label": "D7",
+    "manual_button_gpio": 13
+  }
+}

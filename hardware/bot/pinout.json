@@ -1,0 +1,42 @@
+{
+  "board": "esp32-c3-devkitm-1 (ESP32-C3 Super Mini HW-466AB)",
+  "oled": {
+    "model": "0.96in 7-pin SSD1306",
+    "interface": "SPI_4WIRE",
+    "controller": "SSD1306",
+    "resolution": "128x64",
+    "spi_freq_hz": 10000000,
+    "pins": {
+      "vcc": "3V3",
+      "gnd": "GND",
+      "d0_sck": 6,
+      "d1_mosi": 7,
+      "res": 0,
+      "dc": 1,
+      "cs": 10
+    },
+    "i2c_fallback_note": "Only if PCB resistors R1-R4 are moved for I2C: sda=6, scl=7, res=0, dc=GND(0x3C), cs=GND"
+  },
+  "microphone": {
+    "model": "INMP441",
+    "interface": "I2S",
+    "sample_rate_hz": 16000,
+    "bits_per_sample": 16,
+    "channel": "LEFT",
+    "pins": {
+      "vdd": "3V3",
+      "gnd": "GND",
+      "lr": "GND",
+      "sck": 3,
+      "ws": 4,
+      "sd": 5
+    }
+  },
+  "controls": {
+    "ptt_button_gpio": 9,
+    "ptt_uses_onboard_boot": true,
+    "ptt_active_low": true,
+    "onboard_led_gpio": 8,
+    "onboard_led_active_low": true
+  }
+}

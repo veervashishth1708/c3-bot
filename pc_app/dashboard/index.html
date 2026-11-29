@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>C3Bot — Desktop AI Hub</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot" id="ws-dot"></span>
+        <div>
+          <h1>C3Bot Hub</h1>
+          <small id="top-clock">--:--</small>
+        </div>
+      </div>
+      <div class="status-pills">
+        <span class="pill" id="pill-bot">C3: Offline</span>
+        <span class="pill" id="pill-lights">Lights: --</span>
+      </div>
+    </header>
+
+    <div id="alarm-banner" class="alarm-banner hidden">
+      <div>
+        <strong id="alarm-banner-text">Alarm ringing!</strong>
+      </div>
+      <div class="row gap-sm">
+        <button class="btn warn" onclick="snoozeAlarm()">Snooze</button>
+        <button class="btn danger" onclick="stopAlarm()">Stop</button>
+      </div>
+    </div>
+
+    <nav class="tabbar" id="tabbar">
+      <button class="tab active" data-tab="home">Home</button>
+      <button class="tab" data-tab="ai">AI Assistant</button>
+      <button class="tab" data-tab="voice">Voice</button>
+      <button class="tab" data-tab="music">Music</button>
+      <button class="tab" data-tab="oled">OLED Face</button>
+      <button class="tab" data-tab="smarthome">Smart Home</button>
+      <button class="tab" data-tab="timers">Timers / Alarms</button>
+      <button class="tab" data-tab="reminders">Reminders</button>
+      <button class="tab" data-tab="network">Network</button>
+      <button class="tab" data-tab="system">System</button>
+    </nav>
+
+    <main class="content">
+      <!-- 1. HOME -->
+      <section class="panel active" id="tab-home">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Live Status</h2>
+            <div class="clock-hero" id="home-clock">--:--:--</div>
+            <div class="muted" id="home-date">Loading date...</div>
+            <div class="kv-list mt-sm">
+              <div><span>PC Server</span><strong class="ok">Online</strong></div>
+              <div><span>ESP32-C3 Bot</span><strong id="home-bot-status">Offline</strong></div>
+              <div><span>ESP8266 Lights</span><strong id="home-light-status">--</strong></div>
+              <div><span>AI Engine</span><strong id="home-ai-provider">--</strong></div>
+            </div>
+          </div>
+          <div class="card center">
+            <h2>OLED Live Mirror</h2>
+            <canvas id="oled-preview-home" width="256" height="128" class="oled-canvas"></canvas>
+            <div class="muted mt-xs" id="home-oled-label">view: face • expr: idle</div>
+          </div>
+        </div>
+
+        <div class="card mt-md">
+          <h2>Quick Command</h2>
+          <form class="row gap-sm" onsubmit="sendQuickCommand(event)">
+            <input id="quick-cmd-input" type="text" placeholder="Ask anything, 'Turn on room light', 'Set a timer for 5 minutes'..." />
+            <button class="btn primary" type="submit">Send</button>
+          </form>
+          <div class="chip-row mt-sm">
+            <button class="chip" onclick="runCmd('Good morning')">Good morning</button>
+            <button class="chip" onclick="runCmd('What time is it?')">What time is it?</button>
+            <button class="chip" onclick="runCmd('Turn on room light')">Room Light ON</button>
+            <button class="chip" onclick="runCmd('Turn off room light')">Room Light OFF</button>
+            <button class="chip" onclick="runCmd('Set a timer for 5 minutes')">5m Timer</button>
+            <button class="chip" onclick="runCmd('Search latest AI news')">Search AI News</button>
+            <button class="chip" onclick="runCmd('Wink at me')">Wink!</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. AI ASSISTANT -->
+      <section class="panel" id="tab-ai">
+        <div class="card">
+          <div class="row between">
+            <h2>AI Assistant &amp; Web Search</h2>
+            <button class="btn ghost small" onclick="clearChat()">Clear</button>
+          </div>
+          <div id="chat-feed" class="chat-feed"></div>
+          <form class="row gap-sm mt-sm" onsubmit="sendChat(event)">
+            <input id="chat-input" type="text" placeholder="Message C3Bot or type a search/command..." />
+            <button class="btn" type="button" id="browser-mic-btn" onclick="toggleBrowserSpeech()">Mic</button>
+            <button class="btn primary" type="submit">Send</button>
+          </form>
+          <label class="checkbox mt-xs">
+            <input type="checkbox" id="chat-speak-toggle" checked /> Speak reply on PC / Bluetooth speaker
+          </label>
+        </div>
+
+        <div class="card mt-md">
+          <h2>Recent Command History</h2>
+          <div id="cmd-history-list" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- 3. VOICE -->
+      <section class="panel" id="tab-voice">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Voice Input Status</h2>
+            <div class="meter-wrap mt-sm">
+              <div class="meter-fill" id="audio-meter-fill"></div>
+            </div>
+            <div class="row between mt-xs">
+              <span class="muted">Audio Input Level</span>
+              <strong id="audio-meter-val">0%</strong>
+            </div>
+            <div class="row gap-sm mt-md">
+              <button class="btn primary" onmousedown="pttStart()" onmouseup="pttStop()" ontouchstart="pttStart()" ontouchend="pttStop()">Hold Remote PTT</button>
+              <button class="btn" id="record-browser-btn" onclick="toggleBrowserAudioUpload()">Record Browser Mic</button>
+            </div>
+            <p class="muted mt-xs">Use Hold Remote PTT when ESP32-C3 is connected, or Record Browser Mic to test PC STT directly.</p>
+          </div>
+
+          <div class="card">
+            <h2>Wake-Word &amp; Activation Settings</h2>
+            <div class="form-stack">
+              <label>Activation Mode
+                <select id="voice-mode">
+                  <option value="ptt">Push-to-Talk (PTT)</option>
+                  <option value="wake_word">Wake Word</option>
+                  <option value="vad">Continuous VAD</option>
+                </select>
+              </label>
+              <label>Wake Word
+                <input id="voice-wake-word" type="text" placeholder="hey bot" />
+              </label>
+              <label>VAD Sensitivity Threshold (<span id="vad-val">450</span>)
+                <input id="voice-vad-threshold" type="range" min="100" max="2500" step="50" oninput="document.getElementById('vad-val').textContent=this.value" />
+              </label>
+              <button class="btn primary" onclick="saveVoiceSettings()">Save Voice Settings</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. MUSIC -->
+      <section class="panel" id="tab-music">
+        <div class="card">
+          <h2>Now Playing &amp; Speaker Output</h2>
+          <div class="now-playing">
+            <div>
+              <strong id="music-title">Nothing playing</strong>
+              <div class="muted" id="music-artist">--</div>
+            </div>
+            <span class="pill" id="music-provider-badge">youtube</span>
+          </div>
+          <div class="row gap-sm mt-md wrap">
+            <button class="btn" onclick="musicCtrl('previous')">Prev</button>
+            <button class="btn primary" onclick="musicCtrl('toggle')">Play / Pause</button>
+            <button class="btn" onclick="musicCtrl('stop')">Stop</button>
+            <button class="btn" onclick="musicCtrl('next')">Next</button>
+          </div>
+          <div class="grid-2 mt-md">
+            <label>Output Speaker (PC / Bluetooth)
+              <select id="speaker-select" onchange="selectSpeaker(this.value)"></select>
+            </label>
+            <label>Volume (<span id="vol-val">80</span>%)
+              <input id="music-volume" type="range" min="0" max="100" value="80" onchange="setVolume(this.value)" oninput="document.getElementById('vol-val').textContent=this.value" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card mt-md">
+          <h2>Search YouTube / Spotify</h2>
+          <form class="row gap-sm" onsubmit="searchMusic(event)">
+            <select id="music-search-provider" style="max-width:130px">
+              <option value="youtube">YouTube</option>
+              <option value="spotify">Spotify</option>
+            </select>
+            <input id="music-search-input" type="text" placeholder="Song or artist..." />
+            <button class="btn primary" type="submit">Search</button>
+          </form>
+          <div id="music-results" class="list-stack mt-sm"></div>
+        </div>
+      </section>
+
+      <!-- 5. OLED FACE -->
+      <section class="panel" id="tab-oled">
+        <div class="grid-2">
+          <div class="card center">
+            <h2>OLED 128×64 Live Simulator</h2>
+            <canvas id="oled-preview-main" width="384" height="192" class="oled-canvas big"></canvas>
+            <div class="muted mt-xs" id="oled-status-line">view: face | expr: idle</div>
+            <form class="row gap-sm mt-md" onsubmit="sendOledText(event)">
+              <input id="oled-custom-text" type="text" placeholder="Show short text on OLED..." />
+              <button class="btn primary" type="submit">Display</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Display Settings</h2>
+            <div class="form-stack">
+              <label>Brightness (<span id="oled-bright-val">200</span>)
+                <input id="oled-brightness" type="range" min="10" max="255" oninput="document.getElementById('oled-bright-val').textContent=this.value" />
+              </label>
+              <label>Animation Speed (<span id="oled-speed-val">1.0</span>x)
+                <input id="oled-speed" type="range" min="0.5" max="2.5" step="0.1" oninput="document.getElementById('oled-speed-val').textContent=this.value" />
+              </label>
+              <label>Idle Face
+                <select id="oled-idle-face">
+                  <option value="idle">Idle</option>
+                  <option value="happy">Happy</option>
+                  <option value="love">Love</option>
+                  <option value="sleeping">Sleeping</option>
+                </select>
+              </label>
+              <label>Sleep Timeout (sec, 0 = never)
+                <input id="oled-sleep-timeout" type="number" min="0" max="3600" />
+              </label>
+              <button class="btn primary" onclick="saveOledConfig()">Apply Display Settings</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt-md">
+          <h2>Expressions, Views &amp; Gimmicks</h2>
+          <div class="muted">Expressions</div>
+          <div class="chip-row mt-xs" id="oled-expr-chips"></div>
+          <div class="muted mt-md">Eye Gestures</div>
+          <div class="chip-row mt-xs" id="oled-gesture-chips"></div>
+          <div class="muted mt-md">Companion Gimmicks</div>
+          <div class="chip-row mt-xs" id="oled-gimmick-chips"></div>
+          <div class="muted mt-md">Display Views</div>
+          <div class="chip-row mt-xs">
+            <button class="chip" onclick="sendOled({view:'face', expr:'idle'})">Face</button>
+            <button class="chip" onclick="sendOled({view:'clock'})">Clock</button>
+            <button class="chip" onclick="sendOled({view:'timer'})">Timer</button>
+            <button class="chip" onclick="sendOled({view:'music'})">Music EQ</button>
+            <button class="chip" onclick="sendOled({view:'loading', text:'Loading...'})">Loading</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. SMART HOME -->
+      <section class="panel" id="tab-smarthome">
+        <div class="card">
+          <div class="row between wrap gap-sm">
+            <div>
+              <h2>ESP8266 4-Channel Light Control</h2>
+              <div class="muted" id="smarthome-node-meta">Status: --</div>
+            </div>
+            <div class="row gap-sm">
+              <button class="btn ok" onclick="setRelay(0,'on')">All ON</button>
+              <button class="btn danger" onclick="setRelay(0,'off')">All OFF</button>
+              <button class="btn" onclick="pollLightNode()">Refresh</button>
+            </div>
+          </div>
+          <div id="relay-grid" class="grid-2 mt-md"></div>
+        </div>
+
+        <div class="card mt-md">
+          <h2>ESP8266 Node Settings</h2>
+          <div class="grid-2">
+            <label>ESP8266 LAN URL
+              <input id="light-node-url" type="text" placeholder="http://192.168.1.50" />
+            </label>
+            <label class="checkbox mt-md">
+              <input id="light-node-sim" type="checkbox" /> Simulator Mode (test without hardware wired)
+            </label>
+          </div>
+          <button class="btn primary mt-sm" onclick="saveLightNodeConfig()">Save Smart-Home Config</button>
+        </div>
+      </section>
+
+      <!-- 7. TIMERS / ALARMS -->
+      <section class="panel" id="tab-timers">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Timers</h2>
+            <form class="row gap-sm wrap" onsubmit="createTimer(event)">
+              <input id="timer-label" type="text" placeholder="Label (e.g. Study)" style="flex:1;min-width:110px" />
+              <input id="timer-mins" type="number" min="0" max="1440" value="5" style="width:76px" />
+              <span class="muted">min</span>
+              <input id="timer-secs" type="number" min="0" max="59" value="0" style="width:76px" />
+              <span class="muted">sec</span>
+              <button class="btn primary" type="submit">Start</button>
+            </form>
+            <div id="timers-list" class="list-stack mt-md"></div>
+          </div>
+
+          <div class="card">
+            <h2>Alarms</h2>
+            <form class="form-stack" onsubmit="createAlarm(event)">
+              <div class="row gap-sm">
+                <input id="alarm-time" type="time" required />
+                <input id="alarm-label" type="text" placeholder="Alarm label" />
+                <button class="btn primary" type="submit">Add</button>
+              </div>
+              <div class="chip-row" id="alarm-days-picker">
+                <label class="day-chip"><input type="checkbox" value="mon" /> Mon</label>
+                <label class="day-chip"><input type="checkbox" value="tue" /> Tue</label>
+                <label class="day-chip"><input type="checkbox" value="wed" /> Wed</label>
+                <label class="day-chip"><input type="checkbox" value="thu" /> Thu</label>
+                <label class="day-chip"><input type="checkbox" value="fri" /> Fri</label>
+                <label class="day-chip"><input type="checkbox" value="sat" /> Sat</label>
+                <label class="day-chip"><input type="checkbox" value="sun" /> Sun</label>
+              </div>
+            </form>
+            <div id="alarms-list" class="list-stack mt-md"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. REMINDERS -->
+      <section class="panel" id="tab-reminders">
+        <div class="card">
+          <h2>Reminders</h2>
+          <form class="row gap-sm wrap" onsubmit="createReminder(event)">
+            <input id="reminder-text" type="text" placeholder="Remind me to..." required style="flex:2;min-width:180px" />
+            <input id="reminder-at" type="datetime-local" required style="flex:1;min-width:180px" />
+            <button class="btn primary" type="submit">Add Reminder</button>
+          </form>
+          <div id="reminders-list" class="list-stack mt-md"></div>
+        </div>
+      </section>
+
+      <!-- 9. NETWORK / DEVICES -->
+      <section class="panel" id="tab-network">
+        <div class="grid-2">
+          <div class="card">
+            <h2>PC Server Addresses</h2>
+            <div class="kv-list">
+              <div><span>Mobile Dashboard URL</span><strong id="net-dashboard-url">--</strong></div>
+              <div><span>ESP32-C3 WebSocket</span><strong id="net-ws-url">--</strong></div>
+              <div><span>All LAN IPs</span><strong id="net-all-ips">--</strong></div>
+            </div>
+            <button class="btn mt-md" onclick="copyDashboardUrl()">Copy Dashboard URL</button>
+          </div>
+          <div class="card">
+            <h2>ESP32-C3 Desktop Bot Diagnostics</h2>
+            <div class="kv-list">
+              <div><span>Connection</span><strong id="dev-c3-conn">Offline</strong></div>
+              <div><span>Device ID</span><strong id="dev-c3-id">--</strong></div>
+              <div><span>IP Address</span><strong id="dev-c3-ip">--</strong></div>
+              <div><span>Wi-Fi RSSI</span><strong id="dev-c3-rssi">--</strong></div>
+              <div><span>Firmware</span><strong id="dev-c3-fw">--</strong></div>
+              <div><span>Commands / ACKs</span><strong id="dev-c3-acks">0 / 0</strong></div>
+              <div><span>Last Seen</span><strong id="dev-c3-seen">--</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. SYSTEM -->
+      <section class="panel" id="tab-system">
+        <div class="grid-2">
+          <div class="card">
+            <h2>System Configuration</h2>
+            <div class="form-stack">
+              <label>Timezone
+                <input id="sys-timezone" type="text" placeholder="Asia/Kolkata" />
+              </label>
+              <label class="checkbox">
+                <input id="sys-clock24" type="checkbox" /> 24-Hour Clock Format
+              </label>
+              <label>AI LLM Provider
+                <select id="sys-llm">
+                  <option value="offline">Offline Companion</option>
+                  <option value="auto">Auto (Key-based)</option>
+                  <option value="gemini">Gemini</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="groq">Groq</option>
+                  <option value="ollama">Ollama (Local)</option>
+                </select>
+              </label>
+              <label>TTS Voice (edge-tts)
+                <input id="sys-tts-voice" type="text" placeholder="en-US-AriaNeural" />
+              </label>
+              <label>Web Search Provider
+                <select id="sys-search">
+                  <option value="duckduckgo">DuckDuckGo</option>
+                  <option value="tavily">Tavily</option>
+                  <option value="serper">Serper</option>
+                </select>
+              </label>
+              <button class="btn primary" onclick="saveSystemConfig()">Save Configuration</button>
+            </div>
+            <div class="row gap-sm mt-md">
+              <input id="test-tts-input" type="text" value="Hello! Your PC speaker and Bluetooth audio are working." />
+              <button class="btn" onclick="testTTS()">Test Speaker</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row between">
+              <h2>Live Server Logs</h2>
+              <button class="btn ghost small" onclick="refreshState()">Refresh</button>
+            </div>
+            <div id="logs-box" class="logs-box mt-sm"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

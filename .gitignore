@@ -1,0 +1,22 @@
+# Python / Virtualenvs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Environment & local runtime data
+.env
+pc_app/data/*.db
+pc_app/data/*.sqlite
+pc_app/data/*.wav
+pc_app/logs/*.log
+
+# PlatformIO / Firmware builds
+.pio/
+.vscode/.browse.c_cpp.db*
+
+# Node / OS
+node_modules/
+.DS_Store
+Thumbs.db

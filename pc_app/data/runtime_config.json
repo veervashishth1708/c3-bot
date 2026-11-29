@@ -1,0 +1,26 @@
+{
+  "timezone": "Asia/Kolkata",
+  "clock_24h": false,
+  "llm_provider": "offline",
+  "stt_provider": "faster_whisper",
+  "tts_provider": "sapi",
+  "tts_voice": "en-US-AriaNeural",
+  "search_provider": "ddg",
+  "speaker_device": "Default Windows Output",
+  "volume": 80,
+  "light_node_url": "http://192.168.1.50",
+  "light_node_simulate": true,
+  "oled": {
+    "idle_face": "idle",
+    "brightness": 200,
+    "animation_speed": 1.0,
+    "sleep_timeout_sec": 120,
+    "show_clock_on_idle": true
+  },
+  "voice": {
+    "activation_mode": "ptt",
+    "wake_word": "hey bot",
+    "vad_threshold": 450,
+    "silence_timeout_ms": 900
+  }
+}
