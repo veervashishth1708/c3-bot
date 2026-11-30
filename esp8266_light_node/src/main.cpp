@@ -60,14 +60,14 @@ static bool check_auth() {
 
 // ── Build status JSON ─────────────────────────────────────────────────────────
 static String build_status_json() {
-    StaticJsonDocument<512> doc;
+    JsonDocument doc;
     doc["device"]  = "c3bot-light";
     doc["version"] = "1.0.0";
     doc["ip"]      = WiFi.localIP().toString();
 
-    JsonArray relays = doc.createNestedArray("relays");
+    JsonArray relays = doc["relays"].to<JsonArray>();
     for (int i = 0; i < RELAY_COUNT; i++) {
-        JsonObject r = relays.createNestedObject();
+        JsonObject r = relays.add<JsonObject>();
         r["channel"] = i + 1;
         r["name"]    = RELAY_NAMES[i];
         r["state"]   = relay_state[i] ? "on" : "off";
@@ -90,7 +90,7 @@ static void handle_status() {
 
 // GET /api/status/open (no auth — for PC ping/discovery)
 static void handle_status_open() {
-    StaticJsonDocument<64> doc;
+    JsonDocument doc;
     doc["device"] = "c3bot-light";
     doc["ip"]     = WiFi.localIP().toString();
     String out; serializeJson(doc, out);
@@ -108,7 +108,7 @@ static void handle_relay() {
         return;
     }
 
-    StaticJsonDocument<256> req;
+    JsonDocument req;
     DeserializationError err = deserializeJson(req, server.arg("plain"));
     if (err) {
         server.send(400, "application/json", "{\"error\":\"Bad JSON\"}");
@@ -142,12 +142,12 @@ static void handle_relay() {
     eeprom_save();
 
     // Response
-    StaticJsonDocument<512> res;
+    JsonDocument res;
     res["cmd_id"] = cmd_id;
     res["ok"]     = true;
-    JsonArray states = res.createNestedArray("state");
+    JsonArray states = res["state"].to<JsonArray>();
     for (int i = 0; i < RELAY_COUNT; i++) {
-        JsonObject s = states.createNestedObject();
+        JsonObject s = states.add<JsonObject>();
         s["channel"] = i + 1;
         s["state"]   = relay_state[i] ? "on" : "off";
     }

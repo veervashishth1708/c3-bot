@@ -1,5 +1,5 @@
 {
-  "board": "esp32-c3-devkitm-1 (ESP32-C3 Super Mini HW-466AB)",
+  "board": "nologo_esp32c3_super_mini (ESP32-C3 Super Mini HW-466AB)",
   "oled": {
     "model": "0.96in 7-pin SSD1306",
     "interface": "SPI_4WIRE",
@@ -18,19 +18,17 @@
     "i2c_fallback_note": "Only if PCB resistors R1-R4 are moved for I2C: sda=6, scl=7, res=0, dc=GND(0x3C), cs=GND"
   },
   "microphone": {
-    "model": "INMP441",
-    "interface": "I2S",
+    "model": "MAX4466 Electret Microphone with Adjustable Gain",
+    "interface": "ANALOG_ADC",
     "sample_rate_hz": 16000,
     "bits_per_sample": 16,
-    "channel": "LEFT",
+    "channel": "MONO",
     "pins": {
-      "vdd": "3V3",
+      "vcc": "3V3",
       "gnd": "GND",
-      "lr": "GND",
-      "sck": 3,
-      "ws": 4,
-      "sd": 5
-    }
+      "out": 3
+    },
+    "notes": "VCC to 3.3V, GND to GND, OUT to GPIO3 (ADC1 Channel 3). Adjust gain trim pot on back to set desired sensitivity."
   },
   "controls": {
     "ptt_button_gpio": 9,

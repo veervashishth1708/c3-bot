@@ -1,14 +1,14 @@
 #pragma once
 
 // ── WiFi ─────────────────────────────────────────────────────────────────────
-#define WIFI_SSID        "YourWiFiSSID"
-#define WIFI_PASSWORD    "YourWiFiPassword"
+#define WIFI_SSID        "CSE-AIDS"
+#define WIFI_PASSWORD    "Piet@123"
 
 // ── PC Host ───────────────────────────────────────────────────────────────────
-#define PC_HOST          "192.168.1.XXX"   // Replace with your PC's LAN IP
+#define PC_HOST          "10.9.6.166"      // PC LAN IP
 #define PC_PORT          8000
 #define PC_WS_PATH       "/ws/bot"
-#define DEVICE_TOKEN     "c3bot-device-secret"   // Must match BOT_DEVICE_TOKEN in .env
+#define DEVICE_TOKEN     "c3bot-device-secret"   // Must match DEVICE_TOKEN in .env
 #define HEARTBEAT_MS     15000                   // 15 s ping interval
 
 // ── SPI OLED (7-pin SSD1306 128×64) ─────────────────────────────────────────
@@ -28,16 +28,12 @@
 #define OLED_ADDR        0x3C   // unused for SPI but kept for lib compat
 #define OLED_FPS_TARGET  40     // display task target Hz (25 ms/frame)
 
-// ── INMP441 I2S Microphone ───────────────────────────────────────────────────
-//   VDD → 3.3V (NEVER 5V!)   GND → GND   L/R → GND (left channel)
-//   SCK → GPIO3   WS → GPIO4   SD → GPIO5
-#define I2S_SCK_PIN      3
-#define I2S_WS_PIN       4
-#define I2S_SD_PIN       5
-#define I2S_PORT         I2S_NUM_0
-#define I2S_SAMPLE_RATE  16000
-#define I2S_SAMPLE_BITS  16
-#define I2S_CHANNELS     1
+// ── MAX4466 Electret Analog Microphone ────────────────────────────────────────
+//   VCC → 3.3V (2.4V–5.5V supported; 3.3V recommended)
+//   GND → GND
+//   OUT → GPIO3 (ADC1 Channel 3)
+#define MIC_ADC_PIN      3
+#define MIC_SAMPLE_RATE  16000
 #define MIC_FRAME_SIZE   320    // samples per WebSocket audio frame (20 ms @ 16kHz)
 
 // ── Buttons / LEDs ───────────────────────────────────────────────────────────

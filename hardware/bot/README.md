@@ -1,9 +1,9 @@
-# Desktop Bot Hardware — ESP32-C3 Super Mini (`HW-466AB`) + 7-Pin OLED + INMP441
+# Desktop Bot Hardware — ESP32-C3 Super Mini (`HW-466AB`) + 7-Pin OLED + MAX4466
 
 This folder documents the exact hardware wiring, pin allocation, and specifications verified against your components:
 - **ESP32-C3 Super Mini (`HW-466AB`)**
 - **0.96" 128×64 7-Pin SPI/I2C OLED Display (`SSD1306`, Blue PCB)**
-- **INMP441 I2S Digital MEMS Microphone**
+- **MAX4466 Electret Microphone Sensor with Adjustable Gain** (Purple PCB)
 
 ---
 
@@ -13,15 +13,15 @@ This folder documents the exact hardware wiring, pin allocation, and specificati
 | :-: | :--- | :--- |
 | 1 | **ESP32-C3 Super Mini (`HW-466AB`)** | 16-pin board (`GPIO0–4, 3V3, GND, 5V` on left; `GPIO21, 20, 10, 9, 8, 7, 6, 5` on right), USB-C, onboard `BOOT` (`GPIO9`), `RST`, blue LED (`GPIO8`) |
 | 1 | **0.96" 128×64 7-Pin OLED (`SSD1306`)** | 7-pin header: `GND, VCC, D0, D1, RES, DC, CS` (ships configured for **4-wire SPI** by default; faster refresh for animations) |
-| 1 | **INMP441 I2S MEMS Microphone** | Round 6-pin module (`VDD, GND, L/R, WS, SCK, SD`) — **3.3V ONLY** |
+| 1 | **MAX4466 Electret Microphone Module** | 3-pin header: `VCC, GND, OUT` — with rear adjustable gain trimmer (2.4V–5.5V supply) |
 | 1 | **USB-C Data Cable + 5V Supply / PC USB** | Power & firmware flashing |
-| — | **Breadboard & Jumper Wires** | Keep I2S and SPI wires short (< 10 cm) |
+| — | **Breadboard & Jumper Wires** | Keep wiring neat and short (< 10 cm) |
 
 ---
 
-## 2. Pinout & Connection Table (4-Wire Hardware SPI + I2S)
+## 2. Pinout & Connection Table (4-Wire Hardware SPI + Analog ADC)
 
-Using **4-wire Hardware SPI (`FSPI`)** for the 7-pin OLED requires **zero SMD resistor modifications** on the OLED PCB and gives much higher frame rates for smooth eye animations and gimmicks. All 8 required GPIOs use **clean, non-strapping pins** (`0, 1, 3, 4, 5, 6, 7, 10`), leaving UART0 (`GPIO20/21`) and strapping pins (`GPIO2/8/9`) free.
+Using **4-wire Hardware SPI (`FSPI`)** for the 7-pin OLED gives maximum frame rate with zero PCB modifications. The **MAX4466** microphone requires only **one ADC pin** (`GPIO3`), leaving `GPIO4` and `GPIO5` completely free.
 
 ### A. 7-Pin 0.96" OLED (`SSD1306`) → ESP32-C3 (`HW-466AB`)
 
@@ -35,27 +35,26 @@ Using **4-wire Hardware SPI (`FSPI`)** for the 7-pin OLED requires **zero SMD re
 | `DC` | Data / Command | `GPIO1` | Selects command vs pixel data |
 | `CS` | Chip Select | `GPIO10` | Native ESP32-C3 `FSPI` CS (`FSPICS0`) |
 
-> **Why not I2C by default?** Your 7-pin OLED (`GND, VCC, D0, D1, RES, DC, CS`) comes factory-configured for **4-wire SPI**. Switching it to I2C requires desoldering and moving tiny SMD resistors (`R1–R4`) on the back of the OLED board. Keeping it in **4-wire SPI** works out of the box and updates the OLED faster!
-> *(If your board was specifically re-jumpered for I2C, tie `CS`→`GND`, `DC`→`GND` for `0x3C`, `RES`→`GPIO0`, `D0 (SCL)`→`GPIO7`, `D1 (SDA)`→`GPIO6`.)*
+### B. MAX4466 Electret Microphone Module → ESP32-C3 (`HW-466AB`)
 
-### B. INMP441 I2S Microphone → ESP32-C3 (`HW-466AB`)
-
-| INMP441 Pin | Function | ESP32-C3 / Rail | Notes |
+| MAX4466 Pin | Function | ESP32-C3 / Rail | Notes |
 | :--- | :--- | :--- | :--- |
-| `VDD` | Power | `3V3` | **STRICTLY 3.3V — 5V will destroy the INMP441** |
-| `GND` | Ground | `GND` | Common ground |
-| `L/R` | Channel Select | `GND` | Tied to `GND` = **Left channel** (mono); tie to `3V3` for Right |
-| `SCK` | I2S Bit Clock (`BCLK`) | `GPIO3` | Continuous clock driven by ESP32-C3 |
-| `WS` | I2S Word Select (`LRCLK`) | `GPIO4` | Sample rate clock (`16 kHz`) |
-| `SD` | I2S Serial Data (`DOUT`) | `GPIO5` | Audio data from mic to ESP32-C3 |
+| `VCC` | Power (2.4V–5.5V) | `3V3` | Connect to `3V3` on ESP32-C3 (DC bias will be ~1.65V, perfect for ADC) |
+| `GND` | Ground | `GND` | Common ground rail |
+| `OUT` | Analog Audio Out | `GPIO3` | `ADC1_CH3` — 12-bit ADC sampled at 16 kHz |
+
+> **Gain Adjustment**: The MAX4466 module has a small potentiometer (trimmer) on the back.
+> - Turn **clockwise** to increase gain/sensitivity (best for normal room voice).
+> - Turn **counter-clockwise** if speech is clipping or too loud.
+> - Default factory setting is usually ~mid-point (25x gain), which works well out of the box.
 
 ### C. Push-to-Talk (PTT) & Built-in Board Features
 
 | Feature | ESP32-C3 Pin | Notes |
 | :--- | :--- | :--- |
-| Onboard `BOOT` Button | `GPIO9` | Active-LOW (`INPUT_PULLUP`); safe to use as PTT button **after boot** (zero extra wiring) |
-| Onboard Blue LED | `GPIO8` | Active-LOW status LED (built into `HW-466AB`) |
-| UART0 Debug (Optional) | `GPIO20` (`RX`), `GPIO21` (`TX`) | Left free |
+| Onboard `BOOT` Button | `GPIO9` | Active-LOW (`INPUT_PULLUP`); used as PTT button **after boot** (zero extra wiring) |
+| Onboard Blue LED | `GPIO8` | Active-LOW status indicator (lights up during voice recording) |
+| Free / Unused GPIOs | `GPIO2`, `GPIO4`, `GPIO5`, `GPIO20`, `GPIO21` | Left free for expansions |
 
 ---
 
@@ -68,25 +67,26 @@ Pin order matches your **ESP32-C3 Super Mini (`HW-466AB`)** header orientation (
 ```text
                        [ Ceramic Antenna ]
      +--- Left Header ---+             +--- Right Header ---+
-     | GPIO0  (OLED RES) |             | GPIO21 (U0TX Free) |
-     | GPIO1  (OLED DC)  |             | GPIO20 (U0RX Free) |
-     | GPIO2  (Strapping)|             | GPIO10 (OLED CS)   |
-     | GPIO3  (MIC SCK)  |             | GPIO9  (BOOT/PTT)  |
-     | GPIO4  (MIC WS)   |             | GPIO8  (Board LED) |
-     | 3V3    (Power)    |             | GPIO7  (OLED D1)   |
-     | GND    (Ground)   |             | GPIO6  (OLED D0)   |
-     | 5V     (USB VBUS) |             | GPIO5  (MIC SD)    |
-     +-------------------+  [ USB-C ]  +--------------------+
-
-  7-Pin OLED (4-Wire SPI)               INMP441 (I2S Mic)
-  +---------------------+               +------------------+
-  | GND  --> GND        |               | VDD --> 3V3      |
-  | VCC  --> 3V3        |               | GND --> GND      |
-  | D0   --> GPIO6      |               | L/R --> GND      |
-  | D1   --> GPIO7      |               | SCK --> GPIO3    |
-  | RES  --> GPIO0      |               | WS  --> GPIO4    |
-  | DC   --> GPIO1      |               | SD  --> GPIO5    |
-  | CS   --> GPIO10     |               +------------------+
+     | GPIO0  (OLED RES) |             | GPIO21 (Free)      |
+     | GPIO1  (OLED DC)  |             | GPIO20 (Free)      |
+     | GPIO2  (Free)     |             | GPIO10 (OLED CS)   |
+     | GPIO3  (MIC OUT)  | <---------+ | GPIO9  (BOOT/PTT)  |
+     | GPIO4  (Free)     |           | | GPIO8  (Board LED) |
+     | 3V3    (Power Rail)---+       | | GPIO7  (OLED D1)   |
+     | GND    (Ground Rail)--+--+    | | GPIO6  (OLED D0)   |
+     | 5V     (USB VBUS) |   |  |    | | GPIO5  (Free)      |
+     +-------------------+   |  |    | +--------------------+
+           [ USB-C ]         |  |    |
+                             |  |    |
+  7-Pin OLED (4-Wire SPI)    |  |    |      MAX4466 Microphone
+  +---------------------+    |  |    |      +------------------+
+  | GND  --------------------+--+    +----> | OUT (Analog Out) |
+  | VCC  --------------------+       +----> | GND              |
+  | D0   --> GPIO6      |            +----> | VCC (3.3V)       |
+  | D1   --> GPIO7      |                   +------------------+
+  | RES  --> GPIO0      |
+  | DC   --> GPIO1      |
+  | CS   --> GPIO10     |
   +---------------------+
 ```
 
@@ -94,26 +94,23 @@ Pin order matches your **ESP32-C3 Super Mini (`HW-466AB`)** header orientation (
 
 ## 4. `HW-466AB` Pin Allocation Summary
 
-| GPIO | Assigned Role | Strapping / Notes |
-| :--- | :--- | :--- |
-| `GPIO0` | `OLED_RES` | Clean GPIO |
-| `GPIO1` | `OLED_DC` | Clean GPIO |
-| `GPIO2` | Unused (Reserved) | Strapping pin |
-| `GPIO3` | `I2S_SCK` (INMP441) | Clean GPIO |
-| `GPIO4` | `I2S_WS` (INMP441) | Clean GPIO |
-| `GPIO5` | `I2S_SD` (INMP441) | Clean GPIO |
-| `GPIO6` | `OLED_D0` (`SPI_SCK`) | Native FSPI CLK |
-| `GPIO7` | `OLED_D1` (`SPI_MOSI`) | Native FSPI MOSI |
-| `GPIO8` | Onboard Blue LED | Strapping pin (do not pull LOW externally) |
-| `GPIO9` | Onboard `BOOT` / PTT | Strapping pin (active-LOW after boot) |
-| `GPIO10` | `OLED_CS` (`SPI_CS`) | Native FSPI CS |
-| `GPIO20` | Free (`U0RX`) | Hardware UART0 RX |
-| `GPIO21` | Free (`U0TX`) | Hardware UART0 TX |
+| GPIO | Assigned Role | Direction | Type / Function |
+| :--- | :--- | :--- | :--- |
+| `GPIO0` | `OLED_RES` | Output | Digital Reset for SSD1306 |
+| `GPIO1` | `OLED_DC` | Output | Data / Command selector |
+| `GPIO2` | *Unused* | — | Free |
+| `GPIO3` | `MIC_OUT` | Input | **ADC1_CH3** (MAX4466 Analog Audio) |
+| `GPIO4` | *Unused* | — | Free |
+| `GPIO5` | *Unused* | — | Free |
+| `GPIO6` | `OLED_D0` | Output | Hardware FSPI Clock (`FSPICLK`) |
+| `GPIO7` | `OLED_D1` | Output | Hardware FSPI MOSI (`FSPID`) |
+| `GPIO8` | Built-in LED | Output | Active-LOW status LED |
+| `GPIO9` | Built-in BOOT | Input | Active-LOW Push-to-Talk (PTT) |
+| `GPIO10` | `OLED_CS` | Output | Hardware FSPI Chip Select (`FSPICS0`) |
 
 ---
 
 ## 5. Power & Assembly Tips
-1. **Common 3.3V & GND**: Both the 7-pin OLED (`VCC`) and INMP441 (`VDD`) share the `3V3` and `GND` pins on the `HW-466AB` (use a breadboard rail or Y-split). Total peak current (~380 mA with Wi-Fi TX) is safely supported by the onboard LDO over USB-C.
-2. **Never Feed 5V to INMP441**: Double-check that INMP441 `VDD` goes to **`3V3`**, never `5V`.
-3. **Keep I2S Wires Away From Antenna**: Route `GPIO3`, `GPIO4`, `GPIO5` neatly along the lower/side edge away from the red ceramic Wi-Fi antenna to avoid RF hum in microphone recordings.
-4. **Flashing Mode Note**: Because `HW-466AB` uses built-in USB-Serial/JTAG, if the serial port doesn't respond during upload, hold `BOOT` (`GPIO9`), tap `RST`, then release `BOOT`.
+1. **Common 3.3V & GND**: Both the 7-pin OLED (`VCC`) and MAX4466 (`VCC`) share the `3V3` and `GND` pins on the `HW-466AB` (use a breadboard power rail).
+2. **Clean Audio**: Keep the wire from MAX4466 `OUT` to `GPIO3` as short as possible to prevent ambient electrical noise pickup.
+3. **Flashing Mode**: Because `HW-466AB` uses built-in USB-Serial/JTAG, if the serial port doesn't respond during upload, hold `BOOT` (`GPIO9`), tap `RST`, then release `BOOT`.

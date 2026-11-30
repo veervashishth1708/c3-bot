@@ -27,16 +27,17 @@ struct EyeState {
     float tgt_px, tgt_py;
 };
 
-static EyeState _L, _R;      // left & right eye
-static uint32_t _blink_next  = 0;
+// Renamed from _L/_R (conflict with ctype.h locale macros)
+static EyeState eyeL, eyeR;
+static uint32_t _blink_next   = 0;
 static uint32_t _saccade_next = 0;
-static bool     _blinking    = false;
-static uint32_t _blink_phase = 0;
-static Expression _cur_expr  = Expression::IDLE;
-static bool     _expr_dirty  = true;
+static bool     _blinking     = false;
+static uint32_t _blink_phase  = 0;
+static Expression _cur_expr   = Expression::IDLE;
+static bool     _expr_dirty   = true;
 
-// Linear tween helper
-static float lerp(float a, float b, float t) { return a + (b - a) * t; }
+// Linear tween helper — renamed from lerp() to avoid conflict with std::lerp (C++20 / GCC14)
+static inline float flerpf(float a, float b, float t) { return a + (b - a) * t; }
 
 // ── Set target eye shape for each expression ──────────────────────────────────
 void expr_set(Expression e) {
@@ -46,59 +47,56 @@ void expr_set(Expression e) {
 
     switch (e) {
     case Expression::IDLE:
-        _L.tgt_w = 24; _L.tgt_h = 24; _L.tgt_px = 0; _L.tgt_py = 0;
-        _R.tgt_w = 24; _R.tgt_h = 24; _R.tgt_px = 0; _R.tgt_py = 0;
+        eyeL.tgt_w = 24; eyeL.tgt_h = 24; eyeL.tgt_px = 0; eyeL.tgt_py = 0;
+        eyeR.tgt_w = 24; eyeR.tgt_h = 24; eyeR.tgt_px = 0; eyeR.tgt_py = 0;
         break;
     case Expression::HAPPY:
-        _L.tgt_w = 26; _L.tgt_h = 14; _L.tgt_px = 0; _L.tgt_py = 4;   // squished arch
-        _R.tgt_w = 26; _R.tgt_h = 14; _R.tgt_px = 0; _R.tgt_py = 4;
+        eyeL.tgt_w = 26; eyeL.tgt_h = 14; eyeL.tgt_px = 0; eyeL.tgt_py = 4;
+        eyeR.tgt_w = 26; eyeR.tgt_h = 14; eyeR.tgt_px = 0; eyeR.tgt_py = 4;
         break;
     case Expression::SAD:
-        _L.tgt_w = 22; _L.tgt_h = 18; _L.tgt_px = -2; _L.tgt_py = 2;
-        _R.tgt_w = 22; _R.tgt_h = 18; _R.tgt_px =  2; _R.tgt_py = 2;
+        eyeL.tgt_w = 22; eyeL.tgt_h = 18; eyeL.tgt_px = -2; eyeL.tgt_py = 2;
+        eyeR.tgt_w = 22; eyeR.tgt_h = 18; eyeR.tgt_px =  2; eyeR.tgt_py = 2;
         break;
     case Expression::ANGRY:
-        _L.tgt_w = 24; _L.tgt_h = 20; _L.tgt_px = 0; _L.tgt_py = -2;
-        _R.tgt_w = 24; _R.tgt_h = 20; _R.tgt_px = 0; _R.tgt_py = -2;
+        eyeL.tgt_w = 24; eyeL.tgt_h = 20; eyeL.tgt_px = 0; eyeL.tgt_py = -2;
+        eyeR.tgt_w = 24; eyeR.tgt_h = 20; eyeR.tgt_px = 0; eyeR.tgt_py = -2;
         break;
     case Expression::SURPRISED:
-        _L.tgt_w = 28; _L.tgt_h = 28; _L.tgt_px = 0; _L.tgt_py = 0;
-        _R.tgt_w = 28; _R.tgt_h = 28; _R.tgt_px = 0; _R.tgt_py = 0;
+        eyeL.tgt_w = 28; eyeL.tgt_h = 28; eyeL.tgt_px = 0; eyeL.tgt_py = 0;
+        eyeR.tgt_w = 28; eyeR.tgt_h = 28; eyeR.tgt_px = 0; eyeR.tgt_py = 0;
         break;
     case Expression::SLEEPY:
-        _L.tgt_w = 24; _L.tgt_h = 10; _L.tgt_px = 0; _L.tgt_py = 3;
-        _R.tgt_w = 24; _R.tgt_h = 10; _R.tgt_px = 0; _R.tgt_py = 3;
+        eyeL.tgt_w = 24; eyeL.tgt_h = 10; eyeL.tgt_px = 0; eyeL.tgt_py = 3;
+        eyeR.tgt_w = 24; eyeR.tgt_h = 10; eyeR.tgt_px = 0; eyeR.tgt_py = 3;
         break;
     case Expression::THINKING:
-        _L.tgt_w = 20; _L.tgt_h = 18; _L.tgt_px = 2;  _L.tgt_py = -4;
-        _R.tgt_w = 24; _R.tgt_h = 22; _R.tgt_px = 3;  _R.tgt_py = -4;
+        eyeL.tgt_w = 20; eyeL.tgt_h = 18; eyeL.tgt_px = 2;  eyeL.tgt_py = -4;
+        eyeR.tgt_w = 24; eyeR.tgt_h = 22; eyeR.tgt_px = 3;  eyeR.tgt_py = -4;
         break;
     case Expression::LOVE:
-        // Hearts drawn separately; use small eyes
-        _L.tgt_w = 20; _L.tgt_h = 20; _L.tgt_px = 0; _L.tgt_py = 0;
-        _R.tgt_w = 20; _R.tgt_h = 20; _R.tgt_px = 0; _R.tgt_py = 0;
+        eyeL.tgt_w = 20; eyeL.tgt_h = 20; eyeL.tgt_px = 0; eyeL.tgt_py = 0;
+        eyeR.tgt_w = 20; eyeR.tgt_h = 20; eyeR.tgt_px = 0; eyeR.tgt_py = 0;
         break;
     case Expression::WINK:
-        _L.tgt_w = 24; _L.tgt_h = 24; _L.tgt_px = 0; _L.tgt_py = 0;  // normal
-        _R.tgt_w = 24; _R.tgt_h =  2; _R.tgt_px = 0; _R.tgt_py = 0;  // closed
+        eyeL.tgt_w = 24; eyeL.tgt_h = 24; eyeL.tgt_px = 0; eyeL.tgt_py = 0;  // normal
+        eyeR.tgt_w = 24; eyeR.tgt_h =  2; eyeR.tgt_px = 0; eyeR.tgt_py = 0;  // closed
         break;
     case Expression::DIZZY:
-        // X eyes drawn in render step
-        _L.tgt_w = 24; _L.tgt_h = 24; _L.tgt_px = 0; _L.tgt_py = 0;
-        _R.tgt_w = 24; _R.tgt_h = 24; _R.tgt_px = 0; _R.tgt_py = 0;
+        eyeL.tgt_w = 24; eyeL.tgt_h = 24; eyeL.tgt_px = 0; eyeL.tgt_py = 0;
+        eyeR.tgt_w = 24; eyeR.tgt_h = 24; eyeR.tgt_px = 0; eyeR.tgt_py = 0;
         break;
     case Expression::CONFUSED:
-        _L.tgt_w = 24; _L.tgt_h = 20; _L.tgt_px = 0; _L.tgt_py = -2;  // raised
-        _R.tgt_w = 24; _R.tgt_h = 24; _R.tgt_px = 0; _R.tgt_py =  0;
+        eyeL.tgt_w = 24; eyeL.tgt_h = 20; eyeL.tgt_px = 0; eyeL.tgt_py = -2;
+        eyeR.tgt_w = 24; eyeR.tgt_h = 24; eyeR.tgt_px = 0; eyeR.tgt_py =  0;
         break;
     case Expression::EXCITED:
-        _L.tgt_w = 28; _L.tgt_h = 26; _L.tgt_px = 0; _L.tgt_py = -2;
-        _R.tgt_w = 28; _R.tgt_h = 26; _R.tgt_px = 0; _R.tgt_py = -2;
+        eyeL.tgt_w = 28; eyeL.tgt_h = 26; eyeL.tgt_px = 0; eyeL.tgt_py = -2;
+        eyeR.tgt_w = 28; eyeR.tgt_h = 26; eyeR.tgt_px = 0; eyeR.tgt_py = -2;
         break;
     case Expression::DEAD:
-        // X eyes, tongue drawn in render step
-        _L.tgt_w = 24; _L.tgt_h = 24; _L.tgt_px = 0; _L.tgt_py = 0;
-        _R.tgt_w = 24; _R.tgt_h = 24; _R.tgt_px = 0; _R.tgt_py = 0;
+        eyeL.tgt_w = 24; eyeL.tgt_h = 24; eyeL.tgt_px = 0; eyeL.tgt_py = 0;
+        eyeR.tgt_w = 24; eyeR.tgt_h = 24; eyeR.tgt_px = 0; eyeR.tgt_py = 0;
         break;
     default:
         break;
@@ -109,7 +107,7 @@ void expr_set(Expression e) {
 static void update_autonomous(uint32_t now) {
     // Blink
     if (!_blinking && now >= _blink_next) {
-        _blinking   = true;
+        _blinking    = true;
         _blink_phase = 0;
         _blink_next  = now + random(2500, 6000);
     }
@@ -117,23 +115,23 @@ static void update_autonomous(uint32_t now) {
         _blink_phase += 25;
         float t = _blink_phase / 150.0f;
         if (t <= 0.5f) {
-            float h = lerp(_L.tgt_h, 2.0f, t * 2.0f);
-            _L.h = _R.h = h;
+            float h = flerpf(eyeL.tgt_h, 2.0f, t * 2.0f);
+            eyeL.h = eyeR.h = h;
         } else if (t <= 1.0f) {
-            float h = lerp(2.0f, _L.tgt_h, (t - 0.5f) * 2.0f);
-            _L.h = _R.h = h;
+            float h = flerpf(2.0f, eyeL.tgt_h, (t - 0.5f) * 2.0f);
+            eyeL.h = eyeR.h = h;
         } else {
-            _L.h = _R.h = _L.tgt_h;
+            eyeL.h = eyeR.h = eyeL.tgt_h;
             _blinking = false;
         }
     }
 
     // Saccade – random pupil shift
     if (now >= _saccade_next) {
-        float dx = random(-6, 7);
-        float dy = random(-4, 5);
-        _L.tgt_px = _R.tgt_px = dx;
-        _L.tgt_py = _R.tgt_py = dy;
+        float dx = (float)random(-6, 7);
+        float dy = (float)random(-4, 5);
+        eyeL.tgt_px = eyeR.tgt_px = dx;
+        eyeL.tgt_py = eyeR.tgt_py = dy;
         _saccade_next = now + random(1000, 4000);
     }
 }
@@ -152,11 +150,10 @@ static void draw_eye(int cx, int cy, float w, float h, float px, float py,
     }
 
     if (expr == Expression::LOVE) {
-        // Heart shape approximation using circles + triangle
+        // Heart shape approximation using circles + lines
         int r = hw / 2;
         display.fillCircle(cx - r, cy - 2, r, SSD1306_WHITE);
         display.fillCircle(cx + r, cy - 2, r, SSD1306_WHITE);
-        // bottom point
         for (int i = 0; i < hw; i++) {
             display.drawLine(cx - hw + i, cy - 2, cx, cy + hh, SSD1306_WHITE);
             display.drawLine(cx + hw - i, cy - 2, cx, cy + hh, SSD1306_WHITE);
@@ -166,7 +163,6 @@ static void draw_eye(int cx, int cy, float w, float h, float px, float py,
 
     // Normal filled eye + erase inner to leave border
     display.fillRoundRect(cx - hw, cy - hh, (int)w, (int)h, 4, SSD1306_WHITE);
-    // Inner fill to hollow out (black inside)
     if (w > 8 && h > 8) {
         display.fillRoundRect(cx - hw + 2, cy - hh + 2,
                               (int)w - 4, (int)h - 4, 3, SSD1306_BLACK);
@@ -205,18 +201,18 @@ void expr_render(Expression expr, uint32_t now) {
     // Tween toward target
     float speed = 0.18f;
     if (!_blinking) {
-        _L.h = lerp(_L.h, _L.tgt_h, speed);
-        _R.h = lerp(_R.h, _R.tgt_h, speed);
+        eyeL.h = flerpf(eyeL.h, eyeL.tgt_h, speed);
+        eyeR.h = flerpf(eyeR.h, eyeR.tgt_h, speed);
     }
-    _L.w  = lerp(_L.w,  _L.tgt_w,  speed);
-    _R.w  = lerp(_R.w,  _R.tgt_w,  speed);
-    _L.px = lerp(_L.px, _L.tgt_px, speed);
-    _R.px = lerp(_R.px, _R.tgt_px, speed);
-    _L.py = lerp(_L.py, _L.tgt_py, speed);
-    _R.py = lerp(_R.py, _R.tgt_py, speed);
+    eyeL.w  = flerpf(eyeL.w,  eyeL.tgt_w,  speed);
+    eyeR.w  = flerpf(eyeR.w,  eyeR.tgt_w,  speed);
+    eyeL.px = flerpf(eyeL.px, eyeL.tgt_px, speed);
+    eyeR.px = flerpf(eyeR.px, eyeR.tgt_px, speed);
+    eyeL.py = flerpf(eyeL.py, eyeL.tgt_py, speed);
+    eyeR.py = flerpf(eyeR.py, eyeR.tgt_py, speed);
 
-    draw_eye(EYE_L_X, EYE_Y_CENTER, _L.w, _L.h, _L.px, _L.py, expr);
-    draw_eye(EYE_R_X, EYE_Y_CENTER, _R.w, _R.h, _R.px, _R.py, expr);
+    draw_eye(EYE_L_X, EYE_Y_CENTER, eyeL.w, eyeL.h, eyeL.px, eyeL.py, expr);
+    draw_eye(EYE_R_X, EYE_Y_CENTER, eyeR.w, eyeR.h, eyeR.px, eyeR.py, expr);
 
     // Dead expression: tongue
     if (expr == Expression::DEAD) {
@@ -234,8 +230,8 @@ void expr_render(Expression expr, uint32_t now) {
 
 // ── Init tweening state to open eyes ─────────────────────────────────────────
 void expr_init() {
-    _L = {24,24,0,0,24,24,0,0};
-    _R = {24,24,0,0,24,24,0,0};
+    eyeL = {24, 24, 0, 0, 24, 24, 0, 0};
+    eyeR = {24, 24, 0, 0, 24, 24, 0, 0};
     _blink_next   = millis() + 2000;
     _saccade_next = millis() + 1000;
 }

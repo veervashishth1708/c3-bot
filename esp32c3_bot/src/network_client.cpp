@@ -60,7 +60,7 @@ static void on_ws_event(WStype_t type, uint8_t* payload, size_t length) {
         _reconnect_delay  = RECONNECT_MIN_MS;
         // Send auth
         {
-            StaticJsonDocument<128> doc;
+            JsonDocument doc;
             doc["type"]  = "auth";
             doc["token"] = DEVICE_TOKEN;
             char buf[128];
@@ -106,7 +106,7 @@ static void on_ws_event(WStype_t type, uint8_t* payload, size_t length) {
 
 // ── Parse incoming JSON command from PC ──────────────────────────────────────
 static void handle_json_msg(uint8_t* payload, size_t len) {
-    StaticJsonDocument<512> doc;
+    JsonDocument doc;
     DeserializationError err = deserializeJson(doc, payload, len);
     if (err) {
         Serial.printf("[WS] JSON err: %s\n", err.c_str());
@@ -136,7 +136,7 @@ static void handle_json_msg(uint8_t* payload, size_t len) {
         else if (strcmp(view_s,"gimmick") == 0) cmd.view = OledView::GIMMICK;
         else                                     cmd.view = OledView::FACE;
 
-        // Map expression string → enum
+        // Map expression string → enum  (PC side → firmware enum)
         if      (strcmp(expr_s,"idle")      == 0) cmd.expr = Expression::IDLE;
         else if (strcmp(expr_s,"happy")     == 0) cmd.expr = Expression::HAPPY;
         else if (strcmp(expr_s,"sad")       == 0) cmd.expr = Expression::SAD;
@@ -150,6 +150,11 @@ static void handle_json_msg(uint8_t* payload, size_t len) {
         else if (strcmp(expr_s,"confused")  == 0) cmd.expr = Expression::CONFUSED;
         else if (strcmp(expr_s,"excited")   == 0) cmd.expr = Expression::EXCITED;
         else if (strcmp(expr_s,"dead")      == 0) cmd.expr = Expression::DEAD;
+        // PC-side aliases
+        else if (strcmp(expr_s,"listening") == 0) cmd.expr = Expression::SURPRISED;
+        else if (strcmp(expr_s,"speaking")  == 0) cmd.expr = Expression::EXCITED;
+        else if (strcmp(expr_s,"sleeping")  == 0) cmd.expr = Expression::SLEEPY;
+        else if (strcmp(expr_s,"error")     == 0) cmd.expr = Expression::CONFUSED;
         else                                        cmd.expr = Expression::IDLE;
 
         // Map gimmick string → enum
