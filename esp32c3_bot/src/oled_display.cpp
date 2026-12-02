@@ -2,7 +2,7 @@
 //  oled_display.cpp — FreeRTOS display task, compositor, brightness control
 // ══════════════════════════════════════════════════════════════════════════════
 #include <Arduino.h>
-#include <SPI.h>
+#include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include "config.h"
@@ -12,7 +12,7 @@
 
 // ── Shared display object (extern in expression/views .cpp) ──────────────────
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT,
-                          &SPI, OLED_DC_PIN, OLED_RST_PIN, OLED_CS_PIN);
+                          &Wire, OLED_RST_PIN, OLED_I2C_FREQ, OLED_I2C_FREQ);
 
 // ── FreeRTOS queue for commands ───────────────────────────────────────────────
 QueueHandle_t g_oled_queue;
@@ -162,8 +162,21 @@ static void display_task(void* arg) {
 
 // ── Public API ────────────────────────────────────────────────────────────────
 void oled_init() {
-    if (!display.begin(SSD1306_SWITCHCAPVCC)) {
-        Serial.println("[OLED] Init FAILED");
+    Wire.begin(OLED_SDA_PIN, OLED_SCL_PIN, OLED_I2C_FREQ);
+
+    // Probe I2C address (0x3C standard, auto-fallback to 0x3D)
+    uint8_t addr = OLED_ADDR;
+    Wire.beginTransmission(addr);
+    if (Wire.endTransmission() != 0) {
+        Wire.beginTransmission(0x3D);
+        if (Wire.endTransmission() == 0) {
+            addr = 0x3D;
+        }
+    }
+
+    // Pass periphBegin=false so Adafruit_SSD1306 keeps our custom SDA/SCL pins
+    if (!display.begin(SSD1306_SWITCHCAPVCC, addr, true, false)) {
+        Serial.println("[OLED] I2C Init FAILED");
         return;
     }
     display.clearDisplay();
@@ -182,7 +195,8 @@ void oled_init() {
     expr_init();
 
     g_oled_queue = xQueueCreate(8, sizeof(OledCmd));
-    Serial.println("[OLED] Ready");
+    Serial.printf("[OLED] I2C Ready at 0x%02X (SDA=GPIO%d, SCL=GPIO%d)\n",
+                  addr, OLED_SDA_PIN, OLED_SCL_PIN);
 }
 
 void oled_start_task() {

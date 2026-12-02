@@ -10,20 +10,19 @@ The ESP32-C3 handles the OLED display and microphone (Push-to-Talk). All AI, spe
 | Component | Details |
 |---|---|
 | MCU | ESP32-C3 Super Mini (HW-466AB) |
-| Display | 0.96" SSD1306 SPI OLED 128×64 (7-pin) |
+| Display | 0.96" SSD1306 I2C OLED 128×64 (4-pin, single color) |
 | Microphone | MAX4466 Electret Microphone with Adjustable Gain |
 | Speaker | Any Bluetooth or 3.5mm speaker on the PC |
 | Light node | ESP8266 (optional, smart home relay) |
 
 ### Bot Wiring (ESP32-C3)
 
-| OLED pin | GPIO |
+| OLED pin | GPIO / Rail |
 |---|---|
-| D0 (CLK) | GPIO 6 |
-| D1 (MOSI) | GPIO 7 |
-| RES | GPIO 0 |
-| DC | GPIO 1 |
-| CS | GPIO 10 |
+| GND | GND |
+| VCC | 3.3V |
+| SCL | GPIO 6 |
+| SDA | GPIO 7 |
 
 | MAX4466 pin | GPIO / Rail |
 |---|---|

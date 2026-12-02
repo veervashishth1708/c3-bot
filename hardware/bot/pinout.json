@@ -1,21 +1,19 @@
 {
   "board": "nologo_esp32c3_super_mini (ESP32-C3 Super Mini HW-466AB)",
   "oled": {
-    "model": "0.96in 7-pin SSD1306",
-    "interface": "SPI_4WIRE",
+    "model": "0.96in 4-pin SSD1306 (Single Color)",
+    "interface": "I2C",
     "controller": "SSD1306",
     "resolution": "128x64",
-    "spi_freq_hz": 10000000,
+    "i2c_address": "0x3C",
+    "i2c_freq_hz": 400000,
     "pins": {
-      "vcc": "3V3",
       "gnd": "GND",
-      "d0_sck": 6,
-      "d1_mosi": 7,
-      "res": 0,
-      "dc": 1,
-      "cs": 10
+      "vcc": "3V3",
+      "scl": 6,
+      "sda": 7
     },
-    "i2c_fallback_note": "Only if PCB resistors R1-R4 are moved for I2C: sda=6, scl=7, res=0, dc=GND(0x3C), cs=GND"
+    "notes": "Connect GND->GND, VCC->3V3, SCL->GPIO6, SDA->GPIO7. Auto-falls back to 0x3D if 0x3C does not ACK."
   },
   "microphone": {
     "model": "MAX4466 Electret Microphone with Adjustable Gain",
